@@ -94,11 +94,17 @@ del kit. Revisar si en algún momento se abre a terceros.
 
 ---
 
-## D-008 · `[ASUMIDO]` Email destino
-**2026-07-29 · abierta**
+## D-008 · Email destino
+**2026-07-29 · aceptada · cerrada en F05 (2026-07-30)**
 
 Los mensajes se envían a `somos@pangostudio.com`, configurable vía `CONTACT_INBOX_EMAIL`.
 Confirmar dirección real en **F05**.
+
+**Resuelto — OK de Vlad, 2026-07-30 (F05): `somos@pangostudio.com`.** Deja de ser
+`[ASUMIDO]`. El valor vive además como `DEFAULT_CONTACT_INBOX_EMAIL` en
+`app/lib/email/config.ts`: si `CONTACT_INBOX_EMAIL` está vacío, se usa ese. Motivo: no es un
+secreto (regla C1 habla de credenciales) y un buzón mal configurado en producción mandaría
+los mensajes al vacío en vez de a alguien.
 
 ---
 
@@ -335,3 +341,58 @@ nada a la UI: el merchant corrige uno cada vez.
 
 Los errores que no cuelgan de ningún campo (p.ej. la entrada no es un objeto) se agrupan
 bajo la clave `_form`.
+
+---
+
+## D-022 · `OutboundEmail` y la composición del email viven en un módulo puro
+**2026-07-30 · aceptada · F05**
+
+La spec de F05 pide `EmailSender { send(email: OutboundEmail) }` en
+`app/lib/email/sender.server.ts`. La **interfaz** está ahí, pero el tipo `OutboundEmail`, el
+`buildOutboundEmail()` que lo compone y el volcado a consola se han sacado a
+`app/lib/email/outbound.ts` — **sin sufijo `.server`**.
+
+Motivo: `sender.server.ts` lee `process.env` y crea el cliente de Resend al importarse, así
+que cualquier test que quisiera comprobar el formato del email arrastraría el entorno entero.
+Con el corte, lo que se testea (composición, redacción de secretos, volcado) es puro (regla
+B9) y `sender.server.ts` se queda solo con lo que hace I/O. `sender.server.ts` re-exporta
+`OutboundEmail`, de modo que quien consuma el transporte importa de un único sitio.
+
+Lo mismo con `resolveEmailConfig(env)` en `app/lib/email/config.ts`: el entorno **entra como
+parámetro**. La lógica que decide si la app arranca es justo la que más conviene testear.
+
+---
+
+## D-023 · La config de email se valida al importar, y `EMAIL_SENDER` vacío = `console`
+**2026-07-30 · aceptada · F05**
+
+Dos decisiones sobre el "fallar al arrancar" que pide la spec:
+
+1. **Cuándo falla.** `emailConfig` y `emailSender` se resuelven en el ámbito del módulo, no
+   dentro de cada envío. Con `EMAIL_SENDER=resend` y sin `RESEND_API_KEY`/`EMAIL_FROM` el
+   proceso cae al importar `sender.server.ts` con el nombre de la variable que falta.
+   Consecuencia a tener presente: **el fallo salta cuando algo importa el módulo**, y hoy
+   nadie lo importa todavía — el primer consumidor es la ruta de **F06**. Verificado
+   forzando `EMAIL_SENDER=resend` sin credenciales.
+2. **Qué pasa si la variable no está.** Se asume `console`, también en producción. La
+   alternativa (exigirla siempre) rompería el `npm run dev` de un clon recién hecho, que es
+   exactamente lo que D-005 quiere evitar. Riesgo asumido: un despliegue que olvide
+   `EMAIL_SENDER=resend` no manda nada. Mitigación: la traza de arranque
+   `[email] driver=console from=… inbox=…` lo dice en la primera línea del log, sin secretos.
+
+---
+
+## D-024 · El motivo del fallo se redacta y se acota antes de persistirlo
+**2026-07-30 · aceptada · F05**
+
+`Message.errorMessage` se pinta en el historial (F08) y sale en los logs, así que el texto
+del error del proveedor no se guarda tal cual:
+
+- **Redacción** (`redactSecrets`, regla C2): se borra la API key en uso y, además, cualquier
+  cosa con forma de key de Resend (`re_…`) por si el error que devuelve el proveedor incluye
+  una que no es la nuestra. Se ignoran los "secretos" de menos de 8 caracteres, que
+  destrozarían el mensaje sin proteger nada.
+- **Longitud**: se corta a 1000 caracteres. Un stack trace entero no ayuda al merchant.
+
+Verificado con un error que contenía una key: la fila queda con `[REDACTED]` y el log
+también.

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | ⬜ pendiente |
+| **Estado** | ✅ hecha (2026-07-30) |
 | **Rama** | `feat/f05-email-sender` |
 | **Depende de** | F04 |
 | **Docs del kit** | `05-webhooks.md` (patrón "no bloquear el request") |
@@ -15,19 +15,45 @@ Que un mensaje válido salga hacia la bandeja de Pango Studio, y que un fallo de
 
 ## Alcance
 
-- [ ] Instalar **`resend`** (aprobada, regla A8).
-- [ ] `app/lib/email/sender.server.ts` — interfaz:
+- [x] Instalar **`resend`** (aprobada, regla A8).
+- [x] `app/lib/email/sender.server.ts` — interfaz:
       `interface EmailSender { send(email: OutboundEmail): Promise<{ id: string }> }`
-- [ ] `ConsoleEmailSender` — vuelca el email a consola. **Default en desarrollo**, no
+- [x] `ConsoleEmailSender` — vuelca el email a consola. **Default en desarrollo**, no
       necesita credenciales (ver `DECISIONS.md` D-005).
-- [ ] `ResendEmailSender` — usa `RESEND_API_KEY`, `EMAIL_FROM` y `CONTACT_INBOX_EMAIL`.
-- [ ] Selección por `EMAIL_SENDER` (`console` | `resend`). Si es `resend` y falta la API key
+- [x] `ResendEmailSender` — usa `RESEND_API_KEY`, `EMAIL_FROM` y `CONTACT_INBOX_EMAIL`.
+- [x] Selección por `EMAIL_SENDER` (`console` | `resend`). Si es `resend` y falta la API key
       → **fallar al arrancar con un mensaje claro**, no silenciosamente.
-- [ ] `app/lib/email/send-contact-message.server.ts` — orquesta:
+- [x] `app/lib/email/send-contact-message.server.ts` — orquesta:
       `createMessage(pending)` → `send()` → `markSent(id, providerId)` /
       `markFailed(id, error)`. **Nunca lanza hacia arriba.**
-- [ ] `replyTo` del email = `replyToEmail` del merchant, para poder responder directamente
+- [x] `replyTo` del email = `replyToEmail` del merchant, para poder responder directamente
       desde el correo.
+
+## Resultado (2026-07-30)
+
+`resend@6.18.1`. **58 tests en verde** (32 de F04 + 26 nuevos) y `npm run gate` superada.
+
+| Fichero | Qué es |
+|---------|--------|
+| `app/lib/email/config.ts` | **Puro.** `resolveEmailConfig(env)`: driver, `from`, buzón y key, o error claro. |
+| `app/lib/email/outbound.ts` | **Puro.** `OutboundEmail`, `buildOutboundEmail()`, `redactSecrets()`, volcado a consola. |
+| `app/lib/email/sender.server.ts` | `EmailSender` + `ConsoleEmailSender` / `ResendEmailSender` + el singleton del proceso. Único fichero con `process.env` y red. |
+| `app/lib/email/send-contact-message.server.ts` | La orquestación. `sendContactMessage(input, sender?)` → `{ ok, messageId, providerId }` \| `{ ok: false, messageId, errorMessage }`. |
+
+Decisiones tomadas: **D-008** (cerrada: `somos@pangostudio.com`), **D-022** (el tipo y la
+composición del email en un módulo puro), **D-023** (validación al importar y `console` como
+default), **D-024** (redacción y recorte del `errorMessage`).
+
+Notas de implementación:
+
+- El reloj entra por parámetro (`sentAt`), igual que en F04: la fecha del email y el
+  `Message.sentAt` de BD son el mismo instante.
+- `sendContactMessage` acepta un `sender` opcional como segundo argumento. Sirve al
+  reintento de F08 y a los tests; por defecto usa el del entorno.
+- El SDK de Resend **no lanza** en los errores de la API: los devuelve en `error`. El
+  adaptador los convierte en excepción para que la orquestación tenga un solo camino de fallo.
+- `attachments` ya se acepta en la entrada y se pasa a `createMessage` (solo nombre y tamaño,
+  regla C3). Meterlos **dentro del email** sigue siendo F07.
 
 ## Fuera de alcance
 
@@ -54,8 +80,21 @@ npm run gate
 ```
 
 Manual:
-- [ ] Con `EMAIL_SENDER=console`: el email sale por consola completo y legible.
+- [x] Con `EMAIL_SENDER=console`: el email sale por consola completo y legible.
 - [ ] Con Resend real (cuando exista la cuenta): llega a la bandeja con el `replyTo` correcto.
+      **Pendiente del bloqueo externo** (Vlad confirma el 2026-07-30 que la cuenta no existe aún).
+
+### Verificación ejecutada (2026-07-30)
+
+Contra la BD local (SQLite), con un fichero de prueba temporal que se borró después:
+
+| Criterio | Resultado |
+|----------|-----------|
+| 1 · `console` → `sent` | ✅ email volcado completo; fila `status=sent`, `sentAt` = el inyectado, `errorMessage=null`, `threadId == id`. |
+| 2 · fallo de envío | ✅ `sendContactMessage` devuelve `ok: false` **sin lanzar**; fila en `failed` con el motivo. |
+| 3 · sin secretos en logs | ✅ un error que traía `re_supersecret…` quedó como `[REDACTED]` en el log y en BD. |
+| 4 · `replyTo` | ✅ `replyTo: merchant@mi-tienda.com`, no el buzón de Pango Studio. |
+| Fail-fast | ✅ `EMAIL_SENDER=resend` sin credenciales → `EmailConfigError: EMAIL_SENDER=resend requires EMAIL_FROM…` al importar. |
 
 ## Riesgos y gotchas
 
@@ -68,6 +107,6 @@ Manual:
 
 ## Bloqueos externos
 
-- **Cuenta de Resend + dominio verificado por DNS** (bloquea solo el envío real, no el
-  desarrollo).
-- Confirmar la dirección de destino — ver `DECISIONS.md` **D-008**.
+- **Cuenta de Resend + dominio verificado por DNS** — sigue abierto (confirmado por Vlad el
+  2026-07-30). Bloquea solo el envío real: con `EMAIL_SENDER=console`, F06–F08 avanzan igual.
+- ~~Confirmar la dirección de destino~~ — resuelto: `somos@pangostudio.com` (**D-008**).
