@@ -105,3 +105,65 @@ Confirmar dirección real en **F05**.
 Vlad marcó categoría, adjuntos y email de respuesta, pero **no** prioridad. Motivo de fondo:
 un selector "Urgente" crea expectativa de SLA que no está comprometido. El triaje se hace
 por categoría.
+
+---
+
+## D-010 · `unstable_newEmbeddedAuthStrategy` no existe en React Router
+**2026-07-30 · aceptada · F01**
+
+La regla **B2** y el alcance de **F01** piden añadir `unstable_newEmbeddedAuthStrategy: true`
+al bloque `future` de `app/shopify.server.ts`. **No se puede: el flag no existe** en
+`@shopify/shopify-app-react-router@1.2.1`. Su `interface FutureFlags` solo declara
+`expiringOfflineAccessTokens`, y añadirlo tumba el `typecheck`:
+
+```
+error TS2353: 'unstable_newEmbeddedAuthStrategy' does not exist in type 'FutureFlags'.
+```
+
+Motivo: era un flag de la era Remix. En el paquete de React Router la estrategia nueva es
+el **único** comportamiento — `dist/ts/server/authenticate/admin/strategies/` solo contiene
+`token-exchange` y `merchant-custom-app`; no queda rastro del OAuth authorization-code flow.
+
+→ **El intento de B2 se cumple por defecto, sin configuración.** Se deja un comentario en
+`app/shopify.server.ts` para que nadie vuelva a intentar añadir el flag.
+
+**Reescritura de la regla B2 — OK de Vlad, 2026-07-30.** `RULES.md` B2 pasa de exigir el
+flag a prohibirlo explícitamente y a describir el comportamiento real. Redacción anterior,
+para el registro:
+
+> | **B2** | **`unstable_newEmbeddedAuthStrategy: true`** (token exchange + managed install). | `02` |
+
+Esta entrada es el requisito de trazabilidad que `RULES.md` pide para cambiar una regla.
+
+---
+
+## D-011 · `s-app-nav` necesita una referencia de tipos explícita
+**2026-07-30 · aceptada · F01**
+
+Al borrar la demo del scaffold desapareció la única importación de
+`@shopify/app-bridge-react` del proyecto (estaba en `app/routes/app._index.tsx`, por el
+`useAppBridge` del botón "Generate a product"). Con ella se fue la declaración global de
+`s-app-nav`, que vive en `@shopify/app-bridge-types`, y el `typecheck` pasó a fallar en
+`app/routes/app.tsx`:
+
+```
+error TS2339: Property 's-app-nav' does not exist on type 'JSX.IntrinsicElements'.
+```
+
+El resto de elementos (`s-page`, `s-section`, `s-link`…) no se ven afectados: los aporta
+`@shopify/polaris-types`, que sí está en `types` del `tsconfig.json`.
+
+→ Se añade `/// <reference types="@shopify/app-bridge-types" />` en `app/globals.d.ts`.
+Así los tipos de App Bridge no dependen de que una ruta cualquiera importe el paquete.
+No se toca `tsconfig.json` ni se instala nada (regla A4).
+
+---
+
+## D-012 · `Historial` entra en el NavMenu con página placeholder
+**2026-07-30 · aceptada · F01**
+
+F01 pide dejar el NavMenu con *Contacto* e *Historial*, pero el listado real es **F08**.
+Un enlace a una ruta inexistente daría 404 desde el primer día.
+
+→ Decisión de Vlad: los **dos** enlaces, y `app/routes/app.history.tsx` como página
+"Próximamente" con `authenticate.admin`. **F08 sustituye su contenido**, no la crea.

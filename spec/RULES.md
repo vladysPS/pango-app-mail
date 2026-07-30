@@ -23,7 +23,7 @@
 | # | Regla | Doc |
 |---|-------|-----|
 | **B1** | **Tokens offline EXPIRANTES.** `expiringOfflineAccessTokens: true` + columnas `refreshToken` / `refreshTokenExpires` en `Session`. Los permanentes están deprecados → 403. | `02` |
-| **B2** | **`unstable_newEmbeddedAuthStrategy: true`** (token exchange + managed install). | `02` |
+| **B2** | **Auth embebida = token exchange + managed install.** En `@shopify/shopify-app-react-router` es el **único** comportamiento: no hay flag que activar. **No añadir `unstable_newEmbeddedAuthStrategy`** al bloque `future` — era de la era Remix, no existe en `FutureFlags` y rompe el `typecheck`. Ver `DECISIONS.md` D-010. | `02` |
 | **B3** | **Webhooks: responder 200 inmediato y trabajar en background.** Sin contexto `admin` (tienda desinstalada) → 200 igualmente, nunca reintentar lo imposible. | `05` |
 | **B4** | **Toda app embebida necesita la ruta `/` → redirect a `/app`** preservando el query string (`shop`, `host`, `embedded`, `id_token`). Sin ella la app se ve en blanco. | `10` |
 | **B5** | **Dos despliegues distintos.** Servidor = Dokploy (Docker Compose). Config + extensiones = `shopify app deploy`. No confundirlos. | `08` |
