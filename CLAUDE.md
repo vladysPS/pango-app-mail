@@ -47,7 +47,7 @@ Las reglas que más se incumplen por descuido:
 | Config de la app y `.env` | ✅ |
 | Modelo `Message` | ✅ |
 | Motor puro + tests | ✅ |
-| Envío Resend | ⏳ |
+| Envío Resend | ✅ (adaptador `console` por defecto) |
 | Formulario | ⏳ |
 | Adjuntos | ⏳ |
 | Historial | ⏳ |

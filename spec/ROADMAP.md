@@ -12,7 +12,7 @@ Estados: ⬜ pendiente · 🟡 en curso · ✅ hecha · 🚫 bloqueada (falta ac
 | **F02** | [Config de la app y entorno](features/F02-app-config/SPEC.md) | `feat/f02-app-config` | F01 | ✅ |
 | **F03** | [Modelo de datos `Message`](features/F03-data-model/SPEC.md) | `feat/f03-data-model` | F02 | ✅ |
 | **F04** | [Motor puro: validación y render del email](features/F04-message-engine/SPEC.md) | `feat/f04-message-engine` | F03 | ✅ |
-| **F05** | [Envío de email (Resend + adaptador)](features/F05-email-sender/SPEC.md) | `feat/f05-email-sender` | F04 | ⬜ |
+| **F05** | [Envío de email (Resend + adaptador)](features/F05-email-sender/SPEC.md) | `feat/f05-email-sender` | F04 | ✅ |
 | **F06** | [Formulario de contacto (UI)](features/F06-contact-form/SPEC.md) | `feat/f06-contact-form` | F05 | ⬜ |
 | **F07** | [Adjuntos](features/F07-attachments/SPEC.md) | `feat/f07-attachments` | F06 | ⬜ |
 | **F08** | [Historial de mensajes](features/F08-history/SPEC.md) | `feat/f08-history` | F06 | ⬜ |
@@ -33,10 +33,11 @@ F07/F08/F09 lo completan; F10/F11 lo llevan a producción.
 | Bloqueo | Bloquea |
 |---------|---------|
 | ~~Commit inicial del scaffold~~ — resuelto, `f5e65e5` en `main` (2026-07-30) | — |
-| Cuenta de Resend + dominio verificado por DNS | Envío real en **F05** |
+| Cuenta de Resend + dominio verificado por DNS | Solo el **envío real**. F05 está hecha con el adaptador `console`; F06–F08 no quedan bloqueadas |
 | Dominio de producción definitivo — el toml queda con `CHANGEME`, ver D-015 | **F11** |
 | Servidor Dokploy operativo | **F11** |
 | ~~Decidir distribución real: custom (1 tienda) vs pública sin listar (N tiendas)~~ — resuelto: **pública sin listar** (D-002, 2026-07-30) | — |
+| ~~Confirmar el buzón de destino~~ — resuelto: `somos@pangostudio.com` (D-008, 2026-07-30) | — |
 
 ## Protocolo por feature
 
