@@ -46,7 +46,7 @@ Las reglas que más se incumplen por descuido:
 | Auth + limpieza del scaffold | ✅ |
 | Config de la app y `.env` | ✅ |
 | Modelo `Message` | ✅ |
-| Motor puro + tests | ⏳ |
+| Motor puro + tests | ✅ |
 | Envío Resend | ⏳ |
 | Formulario | ⏳ |
 | Adjuntos | ⏳ |

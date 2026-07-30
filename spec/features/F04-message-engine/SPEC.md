@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | ⬜ pendiente |
+| **Estado** | ✅ hecha (2026-07-30) |
 | **Rama** | `feat/f04-message-engine` |
 | **Depende de** | F03 |
 | **Docs del kit** | `01-architecture-and-stack.md` (principio del motor puro) |
@@ -15,9 +15,9 @@ testeable con Vitest. Es la pieza que justifica el `test` de la Definition of Do
 
 ## Alcance
 
-- [ ] Instalar **`zod`** y **`vitest`** (aprobadas, regla A8). Añadir `"test": "vitest run"`
+- [x] Instalar **`zod`** y **`vitest`** (aprobadas, regla A8). Añadir `"test": "vitest run"`
       a `package.json`.
-- [ ] `app/lib/message-engine.ts` — **sin Prisma, sin fetch, sin `process.env`**:
+- [x] `app/lib/message-engine.ts` — **sin Prisma, sin fetch, sin `process.env`**:
   - `contactMessageSchema` (zod): asunto 3–120 chars · categoría del enum ·
     mensaje 10–5000 chars · `replyToEmail` email válido.
   - `validateContactMessage(input)` → `{ ok: true, data }` | `{ ok: false, errors }`.
@@ -26,9 +26,18 @@ testeable con Vitest. Es la pieza que justifica el `test` de la Definition of Do
     `[Incidencia] Falla el checkout — mi-tienda.myshopify.com`
   - `buildEmailBody({ message, context })` → `{ text, html }`. El bloque de **contexto
     automático** (tienda, staff, plan, locale, fecha) se compone aquí, no en la ruta.
-- [ ] `app/lib/message-engine.test.ts` cubriendo: cada regla de validación (límites exactos),
+- [x] `app/lib/message-engine.test.ts` cubriendo: cada regla de validación (límites exactos),
       asunto por categoría, cuerpo con y sin contexto opcional, y que el HTML **escapa** el
       texto del merchant.
+
+## Resultado (2026-07-30)
+
+`zod@4.4.3` y `vitest@4.1.10`. **32 tests en verde** y `npm run gate` superada.
+Decisiones tomadas durante la implementación: **D-019** (config de Vitest en fichero aparte),
+**D-020** (etiquetas del email en español, fuera de i18n), **D-021** (forma de los errores).
+
+La fecha entra por parámetro (`context.sentAt`): el motor no llama a `new Date()`, así sigue
+siendo determinista y los tests no dependen del reloj.
 
 ## Fuera de alcance
 

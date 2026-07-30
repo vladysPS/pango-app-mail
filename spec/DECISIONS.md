@@ -284,3 +284,54 @@ usuario, y los fija esta capa.
 únicamente `filename` y `size`, descartando cualquier otra propiedad aunque quien llame pase
 el contenido del archivo dentro del objeto (regla C3). Verificado con un adjunto con
 `content` incluido: la fila guarda solo nombre y tamaño.
+
+---
+
+## D-019 · Vitest se configura en `vitest.config.ts`, no en `vite.config.ts`
+**2026-07-30 · aceptada · F04**
+
+La spec de F04 pedía "config mínima en `vite.config.ts` sin arrastrar el plugin de React".
+En este proyecto son incompatibles: `vite.config.ts` ya declara `reactRouter()`, calcula el
+host del HMR desde `SHOPIFY_APP_URL` y toca `process.env`. Añadir ahí el bloque `test`
+haría que cada `npm test` levantase el plugin de React Router.
+
+Vitest da precedencia a `vitest.config.ts` sobre `vite.config.ts`, así que un fichero
+aparte deja los tests con lo justo: `environment: "node"` e `include: ["app/**/*.test.ts"]`.
+Coste: un fichero más en la raíz. Beneficio: los tests del motor puro no dependen del
+framework, coherente con la regla B9.
+
+Los tests importan `describe`/`it`/`expect` de `vitest` explícitamente en vez de activar
+`globals: true`, para no tener que añadir tipos globales al `tsconfig.json`.
+
+---
+
+## D-020 · Las etiquetas del email van en español y NO pasan por `app/i18n.ts`
+**2026-07-30 · aceptada · F04**
+
+`CATEGORY_EMAIL_LABELS` (`Incidencia` / `Duda` / `Mejora` / `Facturación`) y los rótulos del
+bloque de contexto están escritos en español dentro del motor.
+
+No incumple la regla D2 porque D2 habla de la **UI del admin**, que la lee el merchant. Este
+texto lo lee el equipo de Pango Studio en su bandeja de entrada: traducirlo al idioma del
+merchant haría que los emails entrantes llegasen en idiomas distintos según la tienda, que es
+justo lo contrario de lo que quiere quien clasifica la bandeja.
+
+Lo que **sí** son claves de i18n son los errores de validación (`errors.subject.tooShort`…),
+porque esos sí se pintan en el formulario de F06 y los traduce F09.
+
+---
+
+## D-021 · Los errores de validación vuelven como `Record<campo, clave>`
+**2026-07-30 · aceptada · F04**
+
+`validateContactMessage` no devuelve el `ZodError` ni un array de issues, sino un objeto
+plano `{ subject: "errors.subject.tooShort", … }` con **una sola clave por campo** (la
+primera que falla).
+
+Motivo: es exactamente la forma que consume Polaris en F06 (`<TextField error={…}>`), y
+mantiene a zod como detalle interno del motor — si algún día cambia la librería de
+validación, la firma pública no se mueve. Un campo con dos errores simultáneos no aporta
+nada a la UI: el merchant corrige uno cada vez.
+
+Los errores que no cuelgan de ningún campo (p.ej. la entrada no es un objeto) se agrupan
+bajo la clave `_form`.
