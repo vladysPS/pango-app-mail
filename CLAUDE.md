@@ -44,7 +44,7 @@ Las reglas que más se incumplen por descuido:
 |------|--------|
 | Arnés SDD (`spec/`) | ✅ |
 | Auth + limpieza del scaffold | ✅ |
-| Config de la app y `.env` | ⏳ |
+| Config de la app y `.env` | ✅ |
 | Modelo `Message` | ⏳ |
 | Motor puro + tests | ⏳ |
 | Envío Resend | ⏳ |

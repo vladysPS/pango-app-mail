@@ -15,7 +15,7 @@ aplican igual, solo cambian los imports*. No se reescribe nada por el cambio de 
 ---
 
 ## D-002 · Distribución: "custom app" no significa lo que parece
-**2026-07-29 · ABIERTA — necesita decisión de Vlad**
+**2026-07-29 · aceptada · cerrada en F02 (2026-07-30)**
 
 Vlad respondió "custom app para nuestros clientes" (varias tiendas). Pero en Shopify:
 
@@ -30,10 +30,13 @@ Vlad respondió "custom app para nuestros clientes" (varias tiendas). Pero en Sh
 valor adecuado (es el que corresponde a distribución pública, listada o no).
 `AppDistribution.SingleMerchant` limitaría la app a una tienda.
 
-**Provisional `[ASUMIDO]`:** se mantiene `AppDistribution.AppStore`. Se resuelve en **F02**.
+**Resuelto — OK de Vlad, 2026-07-30 (F02): pública sin listar.** Se confirma
+`AppDistribution.AppStore` en `app/shopify.server.ts`. Deja de ser `[ASUMIDO]`.
 
 Consecuencia de elegir "pública sin listar": los **webhooks GDPR siguen siendo
 obligatorios** para el registro de la app, así que **F10** se mantiene en el roadmap.
+En F02 se añade el bloque `[webhooks.privacy_compliance]` al toml apuntando los tres
+topics a `/webhooks/gdpr`; la ruta la implementa F10.
 
 ---
 
@@ -167,3 +170,68 @@ Un enlace a una ruta inexistente daría 404 desde el primer día.
 
 → Decisión de Vlad: los **dos** enlaces, y `app/routes/app.history.tsx` como página
 "Próximamente" con `authenticate.admin`. **F08 sustituye su contenido**, no la crea.
+
+---
+
+## D-013 · La app se queda sin scopes, y `read_shop_info` no existe
+**2026-07-30 · aceptada · F02**
+
+El toml heredaba `write_products,write_metaobjects,write_metaobject_definitions` del
+template. La app **no lee ni escribe ningún recurso de la tienda**: recibe un formulario,
+guarda una fila y manda un email. → **OK de Vlad: `scopes = ""`.**
+
+La spec de F02 proponía como alternativa "solo `read_shop_info` si hace falta el plan de
+la tienda para el contexto del email". **Ese scope no existe** en la lista de access scopes
+de Shopify. No hace falta: los campos básicos de `Shop` (nombre, `myshopifyDomain`, email,
+`plan`, moneda, idioma) son accesibles para cualquier app autenticada sin scope alguno, que
+es justo lo que B8 pide leer de la API.
+
+Efecto colateral en `app/shopify.server.ts`: `process.env.SCOPES?.split(",")` con `SCOPES`
+vacío devuelve `[""]` — un scope vacío que ensuciaría la comparación de `app/scopes_update`.
+Se extrae a una constante que hace `trim` y filtra los vacíos.
+
+Coste de cambiarlo: **cero**. Cambiar scopes fuerza re-consent a las tiendas instaladas, y
+todavía no hay ninguna. Por eso se hace ahora y no después (riesgo anotado en la spec).
+
+---
+
+## D-014 · Un solo toml: se conserva `f33f5a…`
+**2026-07-30 · aceptada · F02**
+
+Convivían `shopify.app.toml` (`client_id = f33f5a1101cb85c7c9197b3c96d6e3b7`, dev store
+`vladys-practicas`) y `shopify.app.contact-portal-partner.toml`
+(`client_id = 382afabbd901e8eeb8081b74de08b8b7`, dev store `sebas-toy`): **dos apps
+distintas del Partner Dashboard**, imposible de desambiguar desde el repo.
+
+→ **OK de Vlad: se queda `shopify.app.toml`** (el que carga el CLI por defecto y el único
+que traía las subscripciones de webhook). `shopify.app.contact-portal-partner.toml` se
+borra. `.shopify/project.json` sigue listando los dos `client_id`, pero está en
+`.gitignore` y el CLI lo regenera solo.
+
+Si algún día resultara que la app buena era la otra: `shopify app config link`.
+
+---
+
+## D-015 · `application_url` queda como `CHANGEME` hasta F11
+**2026-07-30 · aceptada · F02**
+
+No hay dominio de producción todavía (bloqueo humano del ROADMAP). `application_url` y
+`auth.redirect_urls` pasan de `https://example.com` a `https://CHANGEME.example.com`, con
+comentario en el toml. En desarrollo es inocuo: `automatically_update_urls_on_dev = true`
+hace que `shopify app dev` reescriba ambas con la URL del túnel.
+
+**F11 debe sustituirlo por el dominio de Dokploy antes del primer `shopify app deploy`
+real.** Un `deploy` con `CHANGEME` publicaría una URL rota (y con
+`include_config_on_deploy = true`, la publicaría de verdad).
+
+---
+
+## D-016 · Detectado de paso: `DATABASE_URL` no se usa en `schema.prisma`
+**2026-07-30 · anotada, no ejecutada · F02**
+
+`prisma/schema.prisma` trae el datasource hardcodeado: `url = "file:dev.sqlite"`, en vez de
+`env("DATABASE_URL")`. F02 documenta la variable en `.env.example`, pero **hoy no la lee
+nadie**. Con SQLite en dev no molesta; en producción con Postgres es bloqueante.
+
+No se toca aquí (regla A6, solo la feature activa). Corresponde a **F03** (modelo de datos)
+o **F11** (deploy). Se anota para que no se pierda.

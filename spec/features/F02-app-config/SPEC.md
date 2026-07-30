@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | ⬜ pendiente |
+| **Estado** | ✅ hecha (2026-07-30) |
 | **Rama** | `feat/f02-app-config` |
 | **Depende de** | F01 |
 | **Docs del kit** | `05-webhooks.md`, `08-deploy-dokploy.md`, `10-gotchas-and-checklist.md` |
@@ -15,26 +15,32 @@ template y sin pedir permisos que no usamos.
 
 ## Alcance
 
-- [ ] **Resolver D-002** con Vlad: custom (1 tienda) vs pública sin listar (N tiendas).
+- [x] **Resolver D-002** con Vlad: custom (1 tienda) vs pública sin listar (N tiendas).
       Ajustar `AppDistribution` en `app/shopify.server.ts` según la respuesta.
-- [ ] **Recortar `scopes`.** Hoy pide `write_products,write_metaobjects,write_metaobject_definitions`
+      → **Pública sin listar**; `AppDistribution.AppStore` se confirma. D-002 cerrada.
+- [x] **Recortar `scopes`.** Hoy pide `write_products,write_metaobjects,write_metaobject_definitions`
       — herencia del template. La app **no escribe nada en la tienda**. Propuesta: dejar los
       scopes vacíos o solo `read_shop_info` si hace falta el plan de la tienda para el
       contexto del email. Confirmar con Vlad antes de aplicar.
-- [ ] Eliminar del toml los bloques de demo: `[product.metafields.app.demo_info]` y
+      → **`scopes = ""`**. `read_shop_info` **no existe** como scope; los datos del shop se
+      leen sin ninguno. Ver **D-013**.
+- [x] Eliminar del toml los bloques de demo: `[product.metafields.app.demo_info]` y
       `[metaobjects.app.example]` (ver `DECISIONS.md` D-006).
-- [ ] Añadir el bloque **`[webhooks.privacy_compliance]`** apuntando los 3 GDPR a
+- [x] Añadir el bloque **`[webhooks.privacy_compliance]`** apuntando los 3 GDPR a
       `/webhooks/gdpr` (la ruta se implementa en **F10**).
-- [ ] Confirmar `include_config_on_deploy = true` (ya está).
-- [ ] `application_url` y `auth.redirect_urls` con el dominio real, o
-      `https://CHANGEME.example.com` documentado como pendiente.
-- [ ] Crear **`.env.example`** con: `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`,
+- [x] Confirmar `include_config_on_deploy = true` (ya está).
+- [x] `application_url` y `auth.redirect_urls` con el dominio real, o
+      `https://CHANGEME.example.com` documentado como pendiente. → **`CHANGEME`**, D-015.
+- [x] Crear **`.env.example`** con: `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`,
       `SHOPIFY_APP_URL`, `SCOPES`, `DATABASE_URL`, `RESEND_API_KEY`, `CONTACT_INBOX_EMAIL`,
       `EMAIL_SENDER` (`console` | `resend`), `POSTGRES_USER/PASSWORD/DB`. Todos vacíos.
-- [ ] Confirmar que `.env` está en `.gitignore`.
-- [ ] Decidir qué hacer con los **dos toml** que conviven: `shopify.app.toml` y
+      → Añadidas además `EMAIL_FROM` (la piden F05 y F11, faltaba en esta lista) y
+      `SHOP_CUSTOM_DOMAIN` (la lee `shopify.server.ts`).
+- [x] Confirmar que `.env` está en `.gitignore`.
+      → Sí, pero la línea `.env.*` **también ignoraba `.env.example`**. Añadido `!.env.example`.
+- [x] Decidir qué hacer con los **dos toml** que conviven: `shopify.app.toml` y
       `shopify.app.contact-portal-partner.toml` tienen **`client_id` distintos**. Hay que
-      quedarse con uno.
+      quedarse con uno. → Se conserva `shopify.app.toml` (`f33f5a…`). Ver **D-014**.
 
 ## Fuera de alcance
 
