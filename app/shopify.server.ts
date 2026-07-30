@@ -7,14 +7,23 @@ import {
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
 
+// La app no pide scopes (ver D-013), así que SCOPES suele venir vacío. `"".split(",")`
+// devolvería `[""]` — un scope vacío que ensucia la comparación de scopes_update.
+const scopes = (process.env.SCOPES ?? "")
+  .split(",")
+  .map((scope) => scope.trim())
+  .filter(Boolean);
+
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
   apiSecretKey: process.env.SHOPIFY_API_SECRET || "",
   apiVersion: ApiVersion.July26,
-  scopes: process.env.SCOPES?.split(","),
+  scopes,
   appUrl: process.env.SHOPIFY_APP_URL || "",
   authPathPrefix: "/auth",
   sessionStorage: new PrismaSessionStorage(prisma),
+  // Distribución pública sin listar: instalable en N tiendas cliente sin revisión de
+  // Shopify mientras no se liste en el App Store. D-002, cerrada por Vlad el 2026-07-30.
   distribution: AppDistribution.AppStore,
   future: {
     // Tokens offline expirantes: los permanentes están deprecados (regla B1).
