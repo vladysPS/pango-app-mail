@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Estado** | ⬜ pendiente |
+| **Estado** | ✅ hecha (2026-07-30) |
 | **Rama** | `feat/f03-data-model` |
 | **Depende de** | F02 |
 | **Docs del kit** | `01-architecture-and-stack.md` |
@@ -15,7 +15,7 @@ hilos de respuesta (D-004) sin necesitar una migración destructiva después.
 
 ## Alcance
 
-- [ ] Añadir a `prisma/schema.prisma`:
+- [x] Añadir a `prisma/schema.prisma`:
 
 ```prisma
 model Message {
@@ -40,10 +40,13 @@ model Message {
 }
 ```
 
-- [ ] `npx prisma migrate dev --name add_message`
-- [ ] Módulo `app/models/message.server.ts` con las operaciones mínimas:
+- [x] `npx prisma migrate dev --name add_message`
+      → `prisma/migrations/20260730113428_add_message/`
+- [x] Módulo `app/models/message.server.ts` con las operaciones mínimas:
       `createMessage`, `markSent`, `markFailed`, `listMessages(shop)`, `deleteByShop(shop)`.
       `deleteByShop` es la que usará `shop/redact` en **F10** (regla C4).
+- [x] Extra respecto al alcance original: el datasource pasa a `env("DATABASE_URL")` y se
+      crea el `.env` local — **OK de Vlad**, ver D-016.
 
 ## Fuera de alcance
 
@@ -68,6 +71,23 @@ model Message {
 npx prisma migrate dev --name add_message
 npm run gate
 ```
+
+### Verificación realizada (2026-07-30)
+
+- `npx prisma migrate dev --name add_message` → aplicada + `prisma generate` OK (criterio 1).
+- `npm run gate` → **verde** (typecheck · lint · build; sin tests todavía, entran en F04).
+- Criterios 2, 3 y 4 comprobados con un script desechable contra una **BD aparte**
+  (`dev.sqlite` no se tocó), ejercitando el módulo real:
+  - `listMessages("tienda-a")` devuelve solo las filas de esa tienda, de la más reciente a la
+    más antigua, y ninguna de `tienda-b` (criterio 2).
+  - `deleteByShop("tienda-a")` devuelve 2 y deja la tienda a cero, sin tocar `tienda-b`
+    (criterio 3).
+  - Se pasó a propósito un adjunto con el contenido dentro
+    (`{ filename, size, content: "AAAA..." }`) y la fila guardó
+    `[{"filename":"captura.png","size":12345}]` — el contenido **no** llega a la BD
+    (criterio 4, regla C3).
+  - Además: `threadId == id` en el mensaje que abre hilo, y `markSent` / `markFailed`
+    dejando `sent` con `sentAt` y `failed` con `errorMessage` sin lanzar (regla D4).
 
 ## Riesgos y gotchas
 

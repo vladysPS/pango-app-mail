@@ -227,11 +227,60 @@ real.** Un `deploy` con `CHANGEME` publicaría una URL rota (y con
 ---
 
 ## D-016 · Detectado de paso: `DATABASE_URL` no se usa en `schema.prisma`
-**2026-07-30 · anotada, no ejecutada · F02**
+**2026-07-30 · aceptada · anotada en F02, ejecutada en F03**
 
-`prisma/schema.prisma` trae el datasource hardcodeado: `url = "file:dev.sqlite"`, en vez de
-`env("DATABASE_URL")`. F02 documenta la variable en `.env.example`, pero **hoy no la lee
-nadie**. Con SQLite en dev no molesta; en producción con Postgres es bloqueante.
+`prisma/schema.prisma` traía el datasource hardcodeado: `url = "file:dev.sqlite"`, en vez de
+`env("DATABASE_URL")`. F02 documentó la variable en `.env.example`, pero **no la leía nadie**.
+Con SQLite en dev no molesta; en producción con Postgres es bloqueante.
 
-No se toca aquí (regla A6, solo la feature activa). Corresponde a **F03** (modelo de datos)
-o **F11** (deploy). Se anota para que no se pierda.
+No se tocó en F02 (regla A6, solo la feature activa). Quedaba entre **F03** y **F11**.
+
+**Resuelto — OK de Vlad, 2026-07-30 (F03): se arregla ahora.** Razón: F03 es la feature que
+toca el schema, el cambio es de una línea y quita un bloqueante de F11 con coste cero (aún no
+hay ninguna instalación en producción).
+
+- `url = env("DATABASE_URL")` en el datasource. El `provider` sigue siendo `sqlite`; el salto
+  a Postgres es F11.
+- Se crea un `.env` local (ya estaba en `.gitignore`) con `DATABASE_URL="file:dev.sqlite"`.
+  Ojo a la ruta: en SQLite las rutas relativas se resuelven **respecto a `prisma/`**, no a la
+  raíz del repo, así que `file:dev.sqlite` sigue apuntando a `prisma/dev.sqlite`.
+- Verificado que el cliente Prisma carga el `.env` por su cuenta: sin exportar la variable en
+  el shell, la app sigue encontrando la BD. No hace falta añadir `dotenv` (regla A4).
+
+---
+
+## D-017 · `threadId` se rellena en dos sentencias dentro de una transacción
+**2026-07-30 · aceptada · F03**
+
+La convención de F03 es que el mensaje que **abre** hilo lleva `threadId == id` (así F12 no
+necesita backfill). Pero el `id` es un `cuid()` que genera la propia inserción: no se conoce
+antes de escribir.
+
+Opciones consideradas:
+
+| Opción | Descartada porque |
+|--------|-------------------|
+| Generar el `cuid` en código | `@prisma/client` no exporta su generador; habría que instalar `cuid` (regla A4). |
+| `threadId` nullable y tratar `null` como "abre hilo" | Ensucia todas las consultas de F08/F12 con un `?? id`. |
+| **Insertar y actualizar dentro de `$transaction`** | ✅ elegida |
+
+Coste: dos sentencias por mensaje nuevo. La transacción garantiza que no quede ninguna fila
+con el `threadId` a medias. Cuando se pasa `threadId` explícito (respuestas de F12), es una
+sola inserción.
+
+---
+
+## D-018 · La capa de datos no valida la categoría
+**2026-07-30 · aceptada · F03**
+
+`createMessage` recibe `category` como `string`, no como unión cerrada. La validación de qué
+categorías existen es del **motor puro de F04** (regla B9): si se replicase aquí habría dos
+fuentes de verdad y el motor dejaría de ser el único punto de validación.
+
+Sí se tipan como uniones `status` y `direction`: son estado de persistencia, no entrada de
+usuario, y los fija esta capa.
+
+`createMessage` sí aplica una garantía que **no** puede delegar: serializa de los adjuntos
+únicamente `filename` y `size`, descartando cualquier otra propiedad aunque quien llame pase
+el contenido del archivo dentro del objeto (regla C3). Verificado con un adjunto con
+`content` incluido: la fila guarda solo nombre y tamaño.

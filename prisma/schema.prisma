@@ -8,9 +8,11 @@ generator client {
 // Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
 // enough when changing adapters.
 // See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+// La URL se lee del entorno (ver D-016). En dev, `.env` la fija a `file:dev.sqlite`;
+// en producción apuntará a Postgres. El `provider` sigue siendo sqlite hasta F11.
 datasource db {
   provider = "sqlite"
-  url      = "file:dev.sqlite"
+  url      = env("DATABASE_URL")
 }
 
 model Session {
@@ -31,4 +33,28 @@ model Session {
   emailVerified Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
+}
+
+// Mensaje que el merchant envía a Pango Studio.
+// Diseñado desde el día 1 para hilos de respuesta (D-004): `direction` y `threadId`
+// existen aunque el MVP solo guarde mensajes salientes, para no rehacer la tabla en F12.
+model Message {
+  id           String    @id @default(cuid())
+  shop         String // dominio myshopify de la tienda
+  threadId     String // = id del primer mensaje del hilo. Prepara F12
+  direction    String    @default("outbound") // outbound | inbound
+  subject      String
+  category     String // incident | question | improvement | billing
+  body         String
+  replyToEmail String // editable por el merchant
+  senderName   String? // staff logueado
+  senderEmail  String?
+  attachments  String? // JSON: [{ filename, size }] — sin contenido (C3)
+  status       String    @default("pending") // pending | sent | failed
+  errorMessage String?
+  sentAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([shop, createdAt])
+  @@index([threadId])
 }
