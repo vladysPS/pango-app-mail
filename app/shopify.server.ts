@@ -17,7 +17,13 @@ const shopify = shopifyApp({
   sessionStorage: new PrismaSessionStorage(prisma),
   distribution: AppDistribution.AppStore,
   future: {
+    // Tokens offline expirantes: los permanentes están deprecados (regla B1).
     expiringOfflineAccessTokens: true,
+    // Regla B2 (token exchange + managed install): NO hay flag que activar aquí.
+    // `unstable_newEmbeddedAuthStrategy` era un flag de la era Remix; en
+    // @shopify/shopify-app-react-router es el único comportamiento posible
+    // (la librería solo trae las estrategias token-exchange y merchant-custom-app).
+    // Ver DECISIONS.md D-010.
   },
   ...(process.env.SHOP_CUSTOM_DOMAIN
     ? { customShopDomains: [process.env.SHOP_CUSTOM_DOMAIN] }

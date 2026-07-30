@@ -43,7 +43,7 @@ Las reglas que más se incumplen por descuido:
 | Capa | Estado |
 |------|--------|
 | Arnés SDD (`spec/`) | ✅ |
-| Auth + limpieza del scaffold | ⏳ |
+| Auth + limpieza del scaffold | ✅ |
 | Config de la app y `.env` | ⏳ |
 | Modelo `Message` | ⏳ |
 | Motor puro + tests | ⏳ |

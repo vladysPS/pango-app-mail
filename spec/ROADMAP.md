@@ -8,7 +8,7 @@ Estados: ⬜ pendiente · 🟡 en curso · ✅ hecha · 🚫 bloqueada (falta ac
 | ID | Feature | Rama | Dep. | Estado |
 |----|---------|------|------|--------|
 | **F00** | [Arnés SDD](features/F00-harness/SPEC.md) | — | — | ✅ |
-| **F01** | [Auth, tokens y limpieza del scaffold](features/F01-auth-tokens/SPEC.md) | `feat/f01-auth-tokens` | F00 | ⬜ |
+| **F01** | [Auth, tokens y limpieza del scaffold](features/F01-auth-tokens/SPEC.md) | `feat/f01-auth-tokens` | F00 | ✅ |
 | **F02** | [Config de la app y entorno](features/F02-app-config/SPEC.md) | `feat/f02-app-config` | F01 | ⬜ |
 | **F03** | [Modelo de datos `Message`](features/F03-data-model/SPEC.md) | `feat/f03-data-model` | F02 | ⬜ |
 | **F04** | [Motor puro: validación y render del email](features/F04-message-engine/SPEC.md) | `feat/f04-message-engine` | F03 | ⬜ |
@@ -32,7 +32,7 @@ F07/F08/F09 lo completan; F10/F11 lo llevan a producción.
 
 | Bloqueo | Bloquea |
 |---------|---------|
-| Commit inicial del scaffold (el repo **no tiene ningún commit**) | Todo el flujo de ramas |
+| ~~Commit inicial del scaffold~~ — resuelto, `f5e65e5` en `main` (2026-07-30) | — |
 | Cuenta de Resend + dominio verificado por DNS | Envío real en **F05** |
 | Dominio de producción definitivo | **F02**, **F11** |
 | Servidor Dokploy operativo | **F11** |
