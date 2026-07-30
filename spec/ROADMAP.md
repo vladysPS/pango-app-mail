@@ -10,7 +10,7 @@ Estados: ⬜ pendiente · 🟡 en curso · ✅ hecha · 🚫 bloqueada (falta ac
 | **F00** | [Arnés SDD](features/F00-harness/SPEC.md) | — | — | ✅ |
 | **F01** | [Auth, tokens y limpieza del scaffold](features/F01-auth-tokens/SPEC.md) | `feat/f01-auth-tokens` | F00 | ✅ |
 | **F02** | [Config de la app y entorno](features/F02-app-config/SPEC.md) | `feat/f02-app-config` | F01 | ✅ |
-| **F03** | [Modelo de datos `Message`](features/F03-data-model/SPEC.md) | `feat/f03-data-model` | F02 | ⬜ |
+| **F03** | [Modelo de datos `Message`](features/F03-data-model/SPEC.md) | `feat/f03-data-model` | F02 | ✅ |
 | **F04** | [Motor puro: validación y render del email](features/F04-message-engine/SPEC.md) | `feat/f04-message-engine` | F03 | ⬜ |
 | **F05** | [Envío de email (Resend + adaptador)](features/F05-email-sender/SPEC.md) | `feat/f05-email-sender` | F04 | ⬜ |
 | **F06** | [Formulario de contacto (UI)](features/F06-contact-form/SPEC.md) | `feat/f06-contact-form` | F05 | ⬜ |
